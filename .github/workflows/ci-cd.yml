@@ -12,6 +12,12 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
+
+# The organisation default token is read-only.
+# These are the scopes this workflow actually uses.
+permissions:
+  contents: read
+  security-events: write
 jobs:
   # =============================================================================
   # Code Quality and Testing
