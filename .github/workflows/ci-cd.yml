@@ -23,13 +23,29 @@ jobs:
   # Code Quality and Testing
   # =============================================================================
   test:
-    runs-on: ubuntu-latest
+    # Python 3.9 is not published for Ubuntu 26.04, which is what
+    # ubuntu-latest currently resolves to. actions/setup-python@v4 fails
+    # with "The version '3.9' with architecture 'x64' was not found for
+    # Ubuntu 26.04" and the leg dies before it installs anything. That
+    # leg is pinned to ubuntu-22.04, which still ships 3.9, so the
+    # version keeps being tested instead of being dropped from the
+    # matrix.
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     strategy:
+      # One unusable Python version used to cancel the remaining legs
+      # (test (3.10) and test (3.11) were both CANCELLED, not passed),
+      # so the run said nothing about the versions it could have tested.
+      # Every leg now runs and reports; the job still fails if any leg
+      # fails.
+      fail-fast: false
       matrix:
         # Quoted: unquoted 3.10 is a YAML float and parses as 3.1,
         # so setup-python was asked for a Python 3.1 that does not exist
         # and the matrix leg was named "test (3.1)".
         python-version: ['3.9', '3.10', '3.11']
+        include:
+          - python-version: '3.9'
+            os: ubuntu-22.04
 
     services:
       postgres:
@@ -134,7 +150,7 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: 'trivy-results.sarif'
 
