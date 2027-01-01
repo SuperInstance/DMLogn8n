@@ -9,6 +9,9 @@ on:
     # Daily integration tests at 2 AM UTC
     - cron: '0 2 * * *'
 
+permissions:
+  contents: read
+
 env:
   NODE_VERSION: '18'
   MONGODB_VERSION: '6.0'
@@ -280,6 +283,9 @@ jobs:
   security-scan:
     name: Security Vulnerability Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write  # uploads CodeQL results to code scanning [github/codeql-action/analyze]
     needs: code-quality
 
     steps:

@@ -15,6 +15,9 @@ on:
           - test
           - cleanup
 
+permissions:
+  contents: read
+
 jobs:
   health-checks:
     name: Application Health Checks
@@ -89,21 +92,21 @@ jobs:
         run: |
           # Check database connectivity
           db_status=$(kubectl exec -n dmlog-${{ matrix.environment }} deployment/backend-deployment -- python -c "
-import os
-import psycopg2
-from sqlalchemy import create_engine
-from source_code.backend.config.settings import get_settings
+          import os
+          import psycopg2
+          from sqlalchemy import create_engine
+          from source_code.backend.config.settings import get_settings
 
-settings = get_settings()
-try:
-    engine = create_engine(settings.database_url)
-    with engine.connect() as conn:
-        result = conn.execute('SELECT 1').fetchone()
-    print('OK')
-except Exception as e:
-    print(f'ERROR: {e}')
-    exit(1)
-" 2>/dev/null || echo "ERROR")
+          settings = get_settings()
+          try:
+              engine = create_engine(settings.database_url)
+              with engine.connect() as conn:
+                  result = conn.execute('SELECT 1').fetchone()
+              print('OK')
+          except Exception as e:
+              print(f'ERROR: {e}')
+              exit(1)
+          " 2>/dev/null || echo "ERROR")
 
           if [ "$db_status" = "OK" ]; then
             echo "✅ Database connectivity OK for ${{ matrix.environment }}"
@@ -115,18 +118,18 @@ except Exception as e:
       - name: Check Redis connectivity
         run: |
           redis_status=$(kubectl exec -n dmlog-${{ matrix.environment }} deployment/backend-deployment -- python -c "
-import redis
-from source_code.backend.config.settings import get_settings
+          import redis
+          from source_code.backend.config.settings import get_settings
 
-settings = get_settings()
-try:
-    r = redis.from_url(settings.redis_url)
-    r.ping()
-    print('OK')
-except Exception as e:
-    print(f'ERROR: {e}')
-    exit(1)
-" 2>/dev/null || echo "ERROR")
+          settings = get_settings()
+          try:
+              r = redis.from_url(settings.redis_url)
+              r.ping()
+              print('OK')
+          except Exception as e:
+              print(f'ERROR: {e}')
+              exit(1)
+          " 2>/dev/null || echo "ERROR")
 
           if [ "$redis_status" = "OK" ]; then
             echo "✅ Redis connectivity OK for ${{ matrix.environment }}"
