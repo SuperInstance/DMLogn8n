@@ -15,6 +15,12 @@ env:
   REDIS_VERSION: '7.0'
   POSTGRES_VERSION: '15'
 
+
+# The organisation default token is read-only.
+# These are the scopes this workflow actually uses.
+permissions:
+  contents: read
+  packages: write
 jobs:
   # Quality Gates
   code-quality:
@@ -295,12 +301,12 @@ jobs:
         args: --severity-threshold=high
 
     - name: Run CodeQL Analysis
-      uses: github/codeql-action/init@v2
+      uses: github/codeql-action/init@v4
       with:
         languages: javascript
 
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@v2
+      uses: github/codeql-action/analyze@v4
 
   # Build and Deploy
   build-and-deploy:

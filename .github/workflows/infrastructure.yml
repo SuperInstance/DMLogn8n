@@ -32,6 +32,12 @@ env:
   TF_VERSION: '1.5.0'
   AWS_REGION: 'us-west-2'
 
+
+# The organisation default token is read-only.
+# These are the scopes this workflow actually uses.
+permissions:
+  contents: read
+  issues: write
 jobs:
   terraform-plan:
     name: Terraform Plan

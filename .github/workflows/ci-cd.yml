@@ -12,15 +12,40 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
+
+# The organisation default token is read-only.
+# These are the scopes this workflow actually uses.
+permissions:
+  contents: read
+  security-events: write
 jobs:
   # =============================================================================
   # Code Quality and Testing
   # =============================================================================
   test:
-    runs-on: ubuntu-latest
+    # Python 3.9 is not published for Ubuntu 26.04, which is what
+    # ubuntu-latest currently resolves to. actions/setup-python@v4 fails
+    # with "The version '3.9' with architecture 'x64' was not found for
+    # Ubuntu 26.04" and the leg dies before it installs anything. That
+    # leg is pinned to ubuntu-22.04, which still ships 3.9, so the
+    # version keeps being tested instead of being dropped from the
+    # matrix.
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     strategy:
+      # One unusable Python version used to cancel the remaining legs
+      # (test (3.10) and test (3.11) were both CANCELLED, not passed),
+      # so the run said nothing about the versions it could have tested.
+      # Every leg now runs and reports; the job still fails if any leg
+      # fails.
+      fail-fast: false
       matrix:
-        python-version: [3.9, 3.10, 3.11]
+        # Quoted: unquoted 3.10 is a YAML float and parses as 3.1,
+        # so setup-python was asked for a Python 3.1 that does not exist
+        # and the matrix leg was named "test (3.1)".
+        python-version: ['3.9', '3.10', '3.11']
+        include:
+          - python-version: '3.9'
+            os: ubuntu-22.04
 
     services:
       postgres:
@@ -67,9 +92,15 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
-          pip install -e .
+          # There is no requirements.txt, requirements-dev.txt or packaging
+          # metadata at the repository root - this repository is a monorepo
+          # of sub-projects and none of them is installed from the root.
+          # multi-portal-gateway/ is the one this job lints (mypy) and
+          # covers (--cov), so it is the one that gets installed.
+          pip install -r multi-portal-gateway/requirements.txt
+          # The unit tests import numpy and python-socketio directly, and
+          # the job needs pytest/pytest-cov and mypy for its own steps.
+          pip install numpy python-socketio pytest pytest-cov mypy
 
       - name: Lint with flake8
         run: |
@@ -119,7 +150,7 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: 'trivy-results.sarif'
 
