@@ -26,7 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: [3.9, 3.10, 3.11]
+        # Quoted: unquoted 3.10 is a YAML float and parses as 3.1,
+        # so setup-python was asked for a Python 3.1 that does not exist
+        # and the matrix leg was named "test (3.1)".
+        python-version: ['3.9', '3.10', '3.11']
 
     services:
       postgres:
@@ -73,9 +76,15 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
-          pip install -e .
+          # There is no requirements.txt, requirements-dev.txt or packaging
+          # metadata at the repository root - this repository is a monorepo
+          # of sub-projects and none of them is installed from the root.
+          # multi-portal-gateway/ is the one this job lints (mypy) and
+          # covers (--cov), so it is the one that gets installed.
+          pip install -r multi-portal-gateway/requirements.txt
+          # The unit tests import numpy and python-socketio directly, and
+          # the job needs pytest/pytest-cov and mypy for its own steps.
+          pip install numpy python-socketio pytest pytest-cov mypy
 
       - name: Lint with flake8
         run: |
@@ -125,7 +134,7 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: 'trivy-results.sarif'
 
