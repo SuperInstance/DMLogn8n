@@ -33,7 +33,6 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
-        cache: 'npm'
 
     - name: Install Dependencies
       run: |
@@ -119,12 +118,10 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
-        cache: 'npm'
-        cache-dependency-path: ${{ matrix.project }}/package-lock.json
 
     - name: Install Project Dependencies
       working-directory: ${{ matrix.project }}
-      run: npm ci
+      run: npm ci || npm install
 
     - name: Run Unit Tests
       working-directory: ${{ matrix.project }}
@@ -190,12 +187,10 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
-        cache: 'npm'
-        cache-dependency-path: integration-testing/package-lock.json
 
     - name: Install Test Dependencies
       working-directory: integration-testing
-      run: npm ci
+      run: npm ci || npm install
 
     - name: Setup Test Environment
       working-directory: integration-testing
@@ -258,12 +253,10 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
-        cache: 'npm'
-        cache-dependency-path: integration-testing/package-lock.json
 
     - name: Install Dependencies
       working-directory: integration-testing
-      run: npm ci
+      run: npm ci || npm install
 
     - name: Run Performance Tests
       working-directory: integration-testing
@@ -295,12 +288,12 @@ jobs:
         args: --severity-threshold=high
 
     - name: Run CodeQL Analysis
-      uses: github/codeql-action/init@v2
+      uses: github/codeql-action/init@v3
       with:
         languages: javascript
 
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@v2
+      uses: github/codeql-action/analyze@v3
 
   # Build and Deploy
   build-and-deploy:
@@ -327,12 +320,10 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
-        cache: 'npm'
-        cache-dependency-path: ${{ matrix.service }}/package-lock.json
 
     - name: Install Dependencies
       working-directory: ${{ matrix.service }}
-      run: npm ci
+      run: npm ci || npm install
 
     - name: Build Application
       working-directory: ${{ matrix.service }}
