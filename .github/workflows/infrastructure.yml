@@ -28,6 +28,9 @@ on:
           - staging
           - production
 
+permissions:
+  contents: read
+
 env:
   TF_VERSION: '1.5.0'
   AWS_REGION: 'us-west-2'
@@ -36,6 +39,9 @@ jobs:
   terraform-plan:
     name: Terraform Plan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write  # writes to issues [github.rest.issues.createComment]
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.action == 'plan'
     strategy:
       matrix:
