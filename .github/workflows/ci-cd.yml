@@ -67,9 +67,12 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
-          pip install -e .
+          # The archive snapshot has no root-level requirements.txt and no
+          # installable package at the root: the test requirements live with
+          # the tests. The old root requirements.txt / requirements-dev.txt
+          # and the `pip install -e .` of the application package are gone
+          # from this tree, so the job installs what is here.
+          pip install -r tests/requirements.txt
 
       - name: Lint with flake8
         run: |
@@ -119,7 +122,7 @@ jobs:
           output: 'trivy-results.sarif'
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v2
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: 'trivy-results.sarif'
 
@@ -152,11 +155,9 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: ./frontend/player-dashboard/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm install
 
       - name: Run tests
         run: npm test -- --coverage --watchAll=false
